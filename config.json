@@ -1,1 +1,23 @@
-{"contracts":{"auditorRegistry":"","confidentialToken":"","payroll":"","underlyingToken":""},"demo":{"currency":"USDC","decimals":7},"deployment":{"note":"Contract IDs are pending testnet deployment. Paste them into contracts above; the UI reads this file at load and links to the explorer automatically. Empty string = not deployed yet, shown honestly in the UI.","status":"deploying"},"explorerBaseUrl":"https://stellar.expert/explorer/testnet","horizonUrl":"https://horizon-testnet.stellar.org","network":"testnet","networkPassphrase":"Test SDF Network ; September 2015","rpcUrl":"https://soroban-testnet.stellar.org"}
+{
+  "contracts": {
+    "auditorRegistry": "CAJ536BLAPHFCZIULFTIOARZBUB2CZMC7NPNTKGUKUWKPCKEH7B4ZFEH",
+    "confidentialToken": "CBNG4USMYI4RVZIKMOLGT2BIWCSDBFG7SZTQGJFKCC2RRXGXJ7J3DL3O",
+    "payroll": "CBNG4USMYI4RVZIKMOLGT2BIWCSDBFG7SZTQGJFKCC2RRXGXJ7J3DL3O",
+    "underlyingToken": "CBZIU36OD6LL4YBJE2OMYRO74EGGHVXO5DO3PEI7H3D2IZI3HLH3UJBS",
+    "verifier": "CCAGRKOZXMZW6DSCRPEVBGDZTW35HLMZHJZAOPWBT2OMXZECTVG62KZT",
+    "allowlist": "CBUFAFRB6HZ5J5WA4QEM4HNJMWITE2DDL7FIWMCF5CSXE44WVC6254MQ"
+  },
+  "demo": {
+    "currency": "USDC",
+    "decimals": 7
+  },
+  "deployment": {
+    "status": "live-testnet",
+    "note": "Confidential Token suite deployed on Stellar testnet 2026-12-17. Payroll proof: 3 confidential transfers, auditor total verified. See payroll-proof.json."
+  },
+  "explorerBaseUrl": "https://stellar.expert/explorer/testnet",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org"
+}
