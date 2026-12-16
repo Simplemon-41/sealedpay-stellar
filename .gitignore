@@ -2,3 +2,4 @@ node_modules/
 state/
 auditor-secret.json
 oz/
+.github/
