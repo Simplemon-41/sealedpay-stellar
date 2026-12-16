@@ -9,7 +9,7 @@ command -v stellar >/dev/null || {
 }
 command -v cargo >/dev/null || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
 rustup target add wasm32v1-none
-command -v pnpm >/dev/null || npm i -g pnpm@10
+npm i -g pnpm@10
 pnpm install --no-frozen-lockfile
 
 [ -d oz ] || git clone --depth 1 --branch v0.8.0 https://github.com/OpenZeppelin/stellar-contracts.git oz
