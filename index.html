@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SealedPay Stellar — Confidential Payroll on Stellar</title>
+<meta name="description" content="Confidential stablecoin payroll on Stellar: salaries encrypted with OpenZeppelin Confidential Tokens, auditors see totals only, AI agents run payroll through an API.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1220'/%3E%3Cpath d='M16 6l7 3v6c0 5-3 8.5-7 11-4-2.5-7-6-7-11V9z' fill='none' stroke='%237dd3fc' stroke-width='2'/%3E%3Ccircle cx='16' cy='15' r='3' fill='%237dd3fc'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="SealedPay Stellar home">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0b1220"/><path d="M16 6l7 3v6c0 5-3 8.5-7 11-4-2.5-7-6-7-11V9z" fill="none" stroke="#7dd3fc" stroke-width="2"/><circle cx="16" cy="15" r="3" fill="#7dd3fc"/></svg>
+    <span>SealedPay <em>Stellar</em></span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#demo">Demo</a>
+    <a href="#how">How it works</a>
+    <a href="#agent-api">Agent API</a>
+    <a href="#status">Status</a>
+  </nav>
+  <button id="walletBtn" class="btn btn-wallet" type="button">Connect wallet</button>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="eyebrow">Stellar Hacks: Full Orbit · Confidential Tokens (OpenZeppelin v0.8)</p>
+    <h1>Payroll where salaries stay sealed.<br><span class="accent">Auditors see the total. Nobody sees the payslip.</span></h1>
+    <p class="lede">SealedPay runs stablecoin payroll on Stellar through a Confidential Token wrapper (SEP-41 / ERC-7984 interface). Balances and transfer amounts are Pedersen commitments with UltraHonk proofs verified on Soroban. Each employee decrypts only their own salary; a designated auditor key decrypts only the run total. AI agents can prepare and execute runs through a documented API.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#demo">Try the payroll demo</a>
+      <a class="btn btn-ghost" href="#agent-api">Agent API manifest</a>
+    </div>
+    <div class="status-banner" role="status">
+      <strong>Honest status:</strong> the testnet contract suite is being deployed now. Contract IDs will appear in <code>config.json</code> and in the Status section below — until then this page makes <strong>no live-contract claim</strong>. The payroll panel is a clearly labelled <strong>local demo</strong>: it simulates the employer / employee / auditor views in your browser and moves no funds.
+    </div>
+    <ul class="hero-points">
+      <li><strong>Confidential, not anonymous</strong> — sender and recipient addresses stay public for audit; amounts are hidden.</li>
+      <li><strong>Selective disclosure</strong> — amounts are also encrypted under an auditor key, so compliance sees totals, not individuals.</li>
+      <li><strong>Agent-ready</strong> — machine-readable manifest at <a href="api/agent.json"><code>api/agent.json</code></a> and <a href="llms.txt"><code>llms.txt</code></a>.</li>
+    </ul>
+  </section>
+
+  <section id="demo" class="panel">
+    <div class="panel-head">
+      <h2>Payroll demo</h2>
+      <span class="badge badge-demo">LOCAL DEMO — simulated in your browser, no funds move</span>
+    </div>
+    <p class="muted">One payroll run, three views. Switch roles to see exactly what each party can and cannot read. Commitments shown are SHA-256 placeholders computed locally to illustrate the shape of the data — on testnet they are Pedersen commitments proven with UltraHonk.</p>
+
+    <div class="tabs" role="tablist" aria-label="Role views">
+      <button role="tab" id="tab-employer" aria-selected="true" aria-controls="view-employer" class="tab active" data-view="employer">Employer</button>
+      <button role="tab" id="tab-employee" aria-selected="false" aria-controls="view-employee" class="tab" data-view="employee">Employee</button>
+      <button role="tab" id="tab-auditor" aria-selected="false" aria-controls="view-auditor" class="tab" data-view="auditor">Auditor</button>
+    </div>
+
+    <div id="view-employer" role="tabpanel" aria-labelledby="tab-employer" class="view active">
+      <div class="grid-2">
+        <div>
+          <h3>1 · Roster &amp; salaries</h3>
+          <table class="table" id="rosterTable">
+            <thead><tr><th>Employee</th><th>Stellar address</th><th class="num">Salary (USDC)</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <form id="addForm" class="add-form">
+            <input name="name" required maxlength="40" placeholder="Name" aria-label="Employee name">
+            <input name="address" required maxlength="60" placeholder="G… address (demo)" aria-label="Stellar address" pattern="[A-Za-z0-9]{8,60}">
+            <input name="salary" required type="number" min="1" step="any" placeholder="Salary" aria-label="Salary in USDC">
+            <button class="btn btn-small" type="submit">Add</button>
+          </form>
+          <p class="hint">Demo addresses only — never paste a secret key anywhere. This page never asks for one.</p>
+        </div>
+        <div>
+          <h3>2 · Run summary</h3>
+          <dl class="summary">
+            <div><dt>Employees</dt><dd id="sumCount">–</dd></div>
+            <div><dt>Run total</dt><dd id="sumTotal">–</dd></div>
+            <div><dt>Run status</dt><dd id="sumStatus">Draft</dd></div>
+          </dl>
+          <div class="steps" id="runSteps">
+            <button class="btn btn-primary" id="sealBtn" type="button">Seal salaries &amp; create run</button>
+            <button class="btn btn-ghost" id="resetBtn" type="button">Reset demo</button>
+          </div>
+          <p class="hint" id="sealHint">Sealing encrypts each salary to its employee and the total to the auditor key (simulated locally).</p>
+          <div id="sealedBox" class="sealed-box" hidden>
+            <h4>What the public ledger would show</h4>
+            <table class="table table-mono">
+              <thead><tr><th>Recipient</th><th>Amount</th><th>Commitment</th></tr></thead>
+              <tbody id="sealedBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-employee" role="tabpanel" aria-labelledby="tab-employee" class="view" hidden>
+      <h3>Your payslip — only yours</h3>
+      <p class="muted">Pick who you are. In the real flow your wallet key decrypts your own amount; every colleague's salary stays sealed, including from you.</p>
+      <label class="field">I am
+        <select id="employeeSelect"></select>
+      </label>
+      <div id="payslip" class="payslip"></div>
+    </div>
+
+    <div id="view-auditor" role="tabpanel" aria-labelledby="tab-auditor" class="view" hidden>
+      <h3>Auditor view — totals only</h3>
+      <p class="muted">The auditor key decrypts the run total for compliance and accounting. Individual salaries are not decryptable with this key — by construction, not by policy.</p>
+      <dl class="summary summary-wide">
+        <div><dt>Run total (auditor-decrypted)</dt><dd id="audTotal">Seal a run first</dd></div>
+        <div><dt>Recipients</dt><dd id="audCount">–</dd></div>
+        <div><dt>Individual salaries</dt><dd>🔒 sealed — not visible to auditor</dd></div>
+        <div><dt>Sum check</dt><dd id="audCheck">–</dd></div>
+      </dl>
+      <table class="table table-mono">
+        <thead><tr><th>Recipient</th><th>Amount to auditor</th></tr></thead>
+        <tbody id="audBody"><tr><td colspan="2" class="muted">No sealed run yet.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="how" class="panel">
+    <h2>How it works</h2>
+    <ol class="flow">
+      <li><strong>Wrap.</strong> The employer deposits USDC (SEP-41) into the Confidential Token wrapper and receives a confidential balance — a Pedersen commitment, not a number.</li>
+      <li><strong>Seal the run.</strong> Each salary is transferred confidentially with an UltraHonk proof that the amount is valid and the balance suffices, verified on Soroban. The amount is additionally encrypted under the auditor's key.</li>
+      <li><strong>Employees decrypt their own.</strong> Each recipient's key opens only their amount. Colleagues, the public, and block explorers see commitments.</li>
+      <li><strong>Auditor decrypts the total.</strong> Selective disclosure for accounting and compliance without exposing anyone's pay.</li>
+      <li><strong>Withdraw.</strong> Employees unwrap back to plain USDC whenever they choose.</li>
+    </ol>
+    <div class="grid-2">
+      <div class="card">
+        <h3>What is hidden / what is not</h3>
+        <ul>
+          <li>Hidden: balances, individual salary amounts.</li>
+          <li>Public: who was paid, when, and that a run happened — payroll needs that for audit.</li>
+          <li>Selective: run total, readable only with the auditor key.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Honest limits</h3>
+        <ul>
+          <li>OpenZeppelin's Confidential Token contracts are audited; the client SDK is still demo-grade — we say so rather than oversell it.</li>
+          <li>Browser proving can be heavy; the demo panel simulates sealing locally until the testnet suite is wired in.</li>
+          <li>This is a hackathon build on testnet. No mainnet funds, no production payroll claim.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="agent-api" class="panel">
+    <h2>Agent API</h2>
+    <p>Payroll is exactly the kind of recurring, rule-bound job an AI agent should run — with spending limits. SealedPay publishes a machine-readable manifest so agents can discover capabilities, inputs, and guardrails without scraping this page:</p>
+    <ul class="api-links">
+      <li><a href="api/agent.json"><code>api/agent.json</code></a> — capability manifest (actions, schemas, guardrails, status)</li>
+      <li><a href=".well-known/agent.json"><code>.well-known/agent.json</code></a> — same manifest at the well-known location</li>
+      <li><a href="llms.txt"><code>llms.txt</code></a> — plain-text brief for LLM agents</li>
+      <li><a href="config.json"><code>config.json</code></a> — network + contract IDs (single source of truth, updated at deploy)</li>
+    </ul>
+    <table class="table">
+      <thead><tr><th>Action</th><th>What it does</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><code>payroll.quote</code></td><td>Price a run: total, recipient count, fees — no amounts per person in the response</td><td><span class="badge">manifest</span></td></tr>
+        <tr><td><code>payroll.create_run</code></td><td>Create a draft run from a roster; salaries sealed per employee</td><td><span class="badge">manifest</span></td></tr>
+        <tr><td><code>payroll.execute</code></td><td>Execute a sealed run within the agent's spending cap</td><td><span class="badge">manifest</span></td></tr>
+        <tr><td><code>payroll.audit_total</code></td><td>Return the auditor-decrypted total for a run</td><td><span class="badge">manifest</span></td></tr>
+        <tr><td><code>payroll.status</code></td><td>Run state + transaction hashes for verification</td><td><span class="badge">manifest</span></td></tr>
+      </tbody>
+    </table>
+    <p class="muted">Status is stated plainly: the manifest is live as a static document; the executing backend lands with the testnet suite, and per-call x402 payment is a stretch goal after core payroll works — not claimed as live today. Guardrails in the manifest: per-run and daily caps, roster allowlist, human approval above a threshold, and never expose individual salaries through any action.</p>
+    <pre class="code" aria-label="Example agent discovery">curl -s https://&lt;your-host&gt;/api/agent.json
+curl -s https://&lt;your-host&gt;/config.json   # network + contract IDs</pre>
+  </section>
+
+  <section id="status" class="panel">
+    <h2>Deployment status</h2>
+    <p class="muted">Read live from <code>config.json</code> when this page loads. Empty contract IDs mean "not deployed yet" — this section updates itself the moment real IDs are pasted in.</p>
+    <dl class="summary summary-wide" id="statusList">
+      <div><dt>Network</dt><dd id="stNetwork">loading…</dd></div>
+      <div><dt>Confidential Token</dt><dd id="stConfidential">loading…</dd></div>
+      <div><dt>Payroll contract</dt><dd id="stPayroll">loading…</dd></div>
+      <div><dt>Auditor registry</dt><dd id="stAuditor">loading…</dd></div>
+      <div><dt>Underlying token (USDC)</dt><dd id="stUnderlying">loading…</dd></div>
+    </dl>
+    <p class="hint">Wallet: <span id="walletState">not checked yet</span></p>
+  </section>
+</main>
+
+<footer>
+  <p>SealedPay Stellar — built during Stellar Hacks: Full Orbit (deadline 30 Dec 2026, 03:00 WIB). Static site, no trackers, no analytics, no cookies. Demo data never leaves your browser.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

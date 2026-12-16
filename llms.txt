@@ -1,0 +1,51 @@
+# SealedPay Stellar
+
+> Confidential stablecoin payroll on Stellar. Salaries are encrypted with an
+> OpenZeppelin Confidential Token wrapper (SEP-41 / ERC-7984 interface,
+> Pedersen commitments, UltraHonk proofs verified on Soroban). Employees
+> decrypt only their own salary; an auditor key decrypts only the run total.
+> AI agents run payroll through a documented API with spending guardrails.
+
+## Honest status (read this first)
+
+- This is a Stellar Hacks: Full Orbit hackathon build (deadline 30 Dec 2026,
+  03:00 WIB), testnet only. No mainnet funds, no production claim.
+- The web demo is a LOCAL SIMULATION in the browser: no funds move,
+  commitments shown are SHA-256 placeholders, demo data never leaves the tab.
+- Testnet contract IDs are pending deployment and live in `/config.json`.
+  An empty string there means "not deployed yet" — do not invent an ID.
+- The agent API manifest is live as a static document; the executing backend
+  is not live yet. Per-call x402 payment is a stretch goal, not a live feature.
+- OpenZeppelin Confidential Token contracts are audited; the client SDK is
+  still demo-grade. Browser proving can be heavy.
+
+## Privacy model
+
+- Hidden: individual salary amounts, confidential balances.
+- Public: sender/recipient addresses, that a run happened (needed for audit).
+- Selective disclosure: run total, readable only with the auditor key.
+- Never exposed via any API action: individual salaries, decryption keys,
+  secret keys or seed phrases. Never ask a user for a secret key.
+
+## Agent discovery
+
+- Manifest: `/api/agent.json` (also `/.well-known/agent.json`)
+- Network + contract IDs: `/config.json` (single source of truth)
+- Human docs: `/README.md`, agent instructions: `/AGENTS.md`
+
+## Actions (manifest-described; backend pending)
+
+- `payroll.quote` — total, recipient count, fees; no per-person amounts out.
+- `payroll.create_run` — draft run from a roster; salaries sealed per employee.
+- `payroll.execute` — execute within per-run/daily caps and roster allowlist;
+  human approval above the configured threshold.
+- `payroll.audit_total` — auditor-decrypted total only, never individuals.
+- `payroll.status` — run state + tx hashes for explorer verification.
+
+## Guardrails for agents
+
+- Refuse any run above the employer's per-run or daily cap.
+- Pay only allowlisted roster addresses.
+- Require human approval above the configured threshold.
+- Signing happens in the employer's wallet or a scoped smart account —
+  never handle secret keys.
